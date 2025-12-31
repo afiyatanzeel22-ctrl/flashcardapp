@@ -1,0 +1,796 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Flashcard Quiz App</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+    }
+
+    body {
+      background: #f4f5fb;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+
+    .app-container {
+      background: #ffffff;
+      max-width: 1000px;
+      width: 100%;
+      border-radius: 18px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.08);
+      display: grid;
+      grid-template-columns: 3fr 2fr;
+      gap: 24px;
+      padding: 24px;
+    }
+
+    @media (max-width: 800px) {
+      .app-container {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .left-panel,
+    .right-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .app-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .app-title {
+      font-size: 20px;
+      font-weight: 700;
+      color: #1f2933;
+    }
+
+    .subtitle {
+      font-size: 13px;
+      color: #6b7280;
+      margin-top: 4px;
+    }
+
+    .card-container {
+      background: linear-gradient(135deg, #1f2933, #111827);
+      border-radius: 18px;
+      padding: 24px;
+      color: #f9fafb;
+      min-height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .tag {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      background: rgba(55, 65, 81, 0.8);
+      padding: 4px 10px;
+      border-radius: 999px;
+    }
+
+    .counter {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .card-content {
+      margin-top: 8px;
+      margin-bottom: 8px;
+      flex-grow: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      perspective: 1000px; /* needed for 3D flip */
+    }
+
+    /* Flip wrapper */
+    .card-flip {
+      position: relative;
+      width: 100%;
+      min-height: 120px;
+      transform-style: preserve-3d;
+      transition: transform 0.6s ease;
+    }
+
+    .card-flip.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .card-face {
+      position: absolute;
+      width: 100%;
+      top: 0;
+      left: 0;
+      backface-visibility: hidden;
+    }
+
+    .card-face-back {
+      transform: rotateY(180deg);
+    }
+
+    .card-text {
+      font-size: 18px;
+      line-height: 1.6;
+    }
+
+    .card-text strong {
+      font-weight: 600;
+    }
+
+    .card-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 18px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      padding: 8px 16px;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.08s ease, box-shadow 0.08s ease,
+        background 0.2s ease, color 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+      box-shadow: none;
+    }
+
+    .btn-primary {
+      background: #3b82f6;
+      color: white;
+      box-shadow: 0 10px 25px rgba(59, 130, 246, 0.4);
+    }
+
+    .btn-primary:hover {
+      background: #2563eb;
+    }
+
+    .btn-outline {
+      background: transparent;
+      color: #e5e7eb;
+      border: 1px solid rgba(229, 231, 235, 0.3);
+    }
+
+    .btn-outline:hover {
+      background: rgba(249, 250, 251, 0.07);
+    }
+
+    .nav-buttons {
+      display: flex;
+      gap: 10px;
+    }
+
+    .nav-buttons .btn {
+      font-size: 12px;
+      padding: 7px 12px;
+    }
+
+    .nav-buttons .btn:disabled {
+      opacity: 0.4;
+      cursor: default;
+      box-shadow: none;
+      transform: none;
+    }
+
+    .status-text {
+      font-size: 12px;
+      color: #9ca3af;
+    }
+
+    .list-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .list-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .flashcard-list {
+      background: #f9fafb;
+      border-radius: 14px;
+      padding: 10px;
+      max-height: 270px;
+      overflow-y: auto;
+      border: 1px solid #e5e7eb;
+    }
+
+    .flashcard-item {
+      padding: 8px 10px;
+      border-radius: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+      cursor: pointer;
+      transition: background 0.15s ease;
+    }
+
+    .flashcard-item:last-child {
+      margin-bottom: 0;
+    }
+
+    .flashcard-item.active {
+      background: #e0ebff;
+    }
+
+    .flashcard-item:hover {
+      background: #edf2ff;
+    }
+
+    .flashcard-texts {
+      flex: 1;
+    }
+
+    .flashcard-question-preview {
+      font-size: 13px;
+      font-weight: 500;
+      color: #111827;
+      margin-bottom: 2px;
+    }
+
+    .flashcard-answer-preview {
+      font-size: 12px;
+      color: #6b7280;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      max-width: 220px;
+    }
+
+    .flashcard-actions {
+      display: flex;
+      gap: 4px;
+    }
+
+    .btn-icon {
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      padding: 4px 6px;
+      cursor: pointer;
+      font-size: 12px;
+      color: #6b7280;
+      transition: background 0.12s ease, color 0.12s ease, transform 0.08s ease;
+    }
+
+    .btn-icon:hover {
+      background: #e5e7eb;
+      color: #111827;
+    }
+
+    .btn-icon:active {
+      transform: scale(0.9);
+    }
+
+    .badge {
+      font-size: 11px;
+      background: #e5e7eb;
+      padding: 3px 8px;
+      border-radius: 999px;
+      color: #4b5563;
+    }
+
+    .form-card {
+      background: #f9fafb;
+      border-radius: 14px;
+      padding: 14px;
+      border: 1px solid #e5e7eb;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .form-title-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .form-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: #111827;
+    }
+
+    .input-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    label {
+      font-size: 12px;
+      color: #4b5563;
+    }
+
+    textarea {
+      width: 100%;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      padding: 8px 10px;
+      font-size: 13px;
+      resize: vertical;
+      min-height: 40px;
+      max-height: 120px;
+      outline: none;
+      transition: border 0.15s ease, box-shadow 0.15s ease;
+      background: #ffffff;
+    }
+
+    textarea:focus {
+      border-color: #3b82f6;
+      box-shadow: 0 0 0 1px rgba(59, 130, 246, 0.25);
+    }
+
+    .form-actions {
+      display: flex;
+      justify-content: space-between;
+      margin-top: 8px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-actions-left {
+      display: flex;
+      gap: 8px;
+    }
+
+    .hint-text {
+      font-size: 11px;
+      color: #9ca3af;
+    }
+
+    .empty-state {
+      font-size: 13px;
+      color: #6b7280;
+      padding: 10px;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-container">
+    <!-- LEFT: Active Flashcard -->
+    <div class="left-panel">
+      <header class="app-header">
+        <div>
+          <div class="app-title">Flashcard Quiz</div>
+          <div class="subtitle">Tap through cards, reveal answers, and master your topics.</div>
+        </div>
+      </header>
+
+      <section class="card-container">
+        <div class="card-header">
+          <span class="tag" id="cardModeTag">Question</span>
+          <span class="counter" id="cardCounter">0 / 0</span>
+        </div>
+
+        <div class="card-content">
+          <!-- Flip content -->
+          <div class="card-flip" id="cardFlip">
+            <div class="card-face card-face-front">
+              <div class="card-text" id="cardQuestionText">
+                Start by adding a flashcard in the panel on the right.
+              </div>
+            </div>
+            <div class="card-face card-face-back">
+              <div class="card-text" id="cardAnswerText">
+                The answer will appear here.
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card-footer">
+          <button class="btn btn-primary" id="toggleAnswerBtn">Show Answer</button>
+
+          <div class="nav-buttons">
+            <button class="btn btn-outline" id="prevBtn">&larr; Previous</button>
+            <button class="btn btn-outline" id="nextBtn">Next &rarr;</button>
+          </div>
+        </div>
+      </section>
+
+      <div class="status-text" id="statusText"></div>
+    </div>
+
+    <!-- RIGHT: List + Form -->
+    <div class="right-panel">
+      <div class="list-header">
+        <div class="list-title">Your Flashcards</div>
+        <span class="badge" id="countBadge">0 cards</span>
+      </div>
+
+      <div class="flashcard-list" id="flashcardList">
+        <div class="empty-state">No flashcards yet. Add your first question below 👇</div>
+      </div>
+
+      <div class="form-card">
+        <div class="form-title-row">
+          <div class="form-title" id="formTitle">Add New Flashcard</div>
+          <span class="hint-text" id="formHint">Type your question and answer then click "Save".</span>
+        </div>
+
+        <div class="input-group">
+          <label for="questionInput">Question</label>
+          <textarea id="questionInput" placeholder="e.g. What is the capital of France?"></textarea>
+        </div>
+
+        <div class="input-group">
+          <label for="answerInput">Answer</label>
+          <textarea id="answerInput" placeholder="e.g. Paris"></textarea>
+        </div>
+
+        <div class="form-actions">
+          <div class="form-actions-left">
+            <button class="btn btn-primary" id="saveCardBtn">Save</button>
+            <button class="btn btn-outline" id="resetFormBtn" type="button">Clear</button>
+          </div>
+          <span class="hint-text">Tip: Use this form to add or edit any flashcard.</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ------- Data & Storage -------
+
+    const STORAGE_KEY = "flashcards_app_data_v1";
+
+    let flashcards = loadFlashcards();
+    let currentIndex = flashcards.length ? 0 : -1;
+    let showingAnswer = false;
+    let editingIndex = null;
+
+    function loadFlashcards() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          // Initial sample cards
+          return [
+            {
+              question: "What is the capital of France?",
+              answer: "Paris"
+            },
+            {
+              question: "What is 7 × 8?",
+              answer: "56"
+            },
+            {
+              question: "Who proposed the theory of relativity?",
+              answer: "Albert Einstein"
+            }
+          ];
+        }
+        const parsed = JSON.parse(raw);
+        if (!Array.isArray(parsed)) return [];
+        return parsed;
+      } catch (e) {
+        console.error("Error loading flashcards:", e);
+        return [];
+      }
+    }
+
+    function saveFlashcards() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(flashcards));
+    }
+
+    // ------- Rendering -------
+
+    const cardFlipEl = document.getElementById("cardFlip");
+    const cardQuestionTextEl = document.getElementById("cardQuestionText");
+    const cardAnswerTextEl = document.getElementById("cardAnswerText");
+    const cardCounterEl = document.getElementById("cardCounter");
+    const cardModeTagEl = document.getElementById("cardModeTag");
+    const statusTextEl = document.getElementById("statusText");
+    const flashcardListEl = document.getElementById("flashcardList");
+    const countBadgeEl = document.getElementById("countBadge");
+    const toggleAnswerBtn = document.getElementById("toggleAnswerBtn");
+    const prevBtn = document.getElementById("prevBtn");
+    const nextBtn = document.getElementById("nextBtn");
+    const formTitleEl = document.getElementById("formTitle");
+    const formHintEl = document.getElementById("formHint");
+    const questionInputEl = document.getElementById("questionInput");
+    const answerInputEl = document.getElementById("answerInput");
+    const saveCardBtn = document.getElementById("saveCardBtn");
+    const resetFormBtn = document.getElementById("resetFormBtn");
+
+    function renderActiveCard() {
+      const count = flashcards.length;
+
+      if (count === 0 || currentIndex === -1) {
+        cardQuestionTextEl.textContent =
+          "Start by adding a flashcard in the panel on the right.";
+        cardAnswerTextEl.textContent = "The answer will appear here.";
+        cardCounterEl.textContent = "0 / 0";
+        cardModeTagEl.textContent = "Question";
+        toggleAnswerBtn.disabled = true;
+        prevBtn.disabled = true;
+        nextBtn.disabled = true;
+        statusTextEl.textContent = "";
+        cardFlipEl.classList.remove("is-flipped");
+        return;
+      }
+
+      toggleAnswerBtn.disabled = false;
+      prevBtn.disabled = currentIndex <= 0;
+      nextBtn.disabled = currentIndex >= count - 1;
+
+      const current = flashcards[currentIndex];
+      cardCounterEl.textContent = `${currentIndex + 1} / ${count}`;
+
+      // Set question and answer text
+      cardQuestionTextEl.innerHTML = `<strong>Question:</strong><br>${escapeHtml(
+        current.question || "(No question set)"
+      )}`;
+      cardAnswerTextEl.innerHTML = `<strong>Answer:</strong><br>${escapeHtml(
+        current.answer || "(No answer set)"
+      )}`;
+
+      if (showingAnswer) {
+        cardFlipEl.classList.add("is-flipped");
+        cardModeTagEl.textContent = "Answer";
+        toggleAnswerBtn.textContent = "Show Question";
+        statusTextEl.textContent = "You are viewing the answer.";
+      } else {
+        cardFlipEl.classList.remove("is-flipped");
+        cardModeTagEl.textContent = "Question";
+        toggleAnswerBtn.textContent = "Show Answer";
+        statusTextEl.textContent = "Think about your answer, then reveal it.";
+      }
+    }
+
+    function renderList() {
+      countBadgeEl.textContent =
+        flashcards.length === 1 ? "1 card" : `${flashcards.length} cards`;
+
+      flashcardListEl.innerHTML = "";
+
+      if (!flashcards.length) {
+        const empty = document.createElement("div");
+        empty.className = "empty-state";
+        empty.textContent =
+          "No flashcards yet. Add your first question below 👇";
+        flashcardListEl.appendChild(empty);
+        return;
+      }
+
+      flashcards.forEach((card, index) => {
+        const item = document.createElement("div");
+        item.className =
+          "flashcard-item" + (index === currentIndex ? " active" : "");
+        item.addEventListener("click", () => {
+          currentIndex = index;
+          showingAnswer = false;
+          renderActiveCard();
+          renderList();
+        });
+
+        const textWrapper = document.createElement("div");
+        textWrapper.className = "flashcard-texts";
+
+        const q = document.createElement("div");
+        q.className = "flashcard-question-preview";
+        q.textContent =
+          card.question.length > 80
+            ? card.question.slice(0, 77) + "..."
+            : card.question;
+
+        const a = document.createElement("div");
+        a.className = "flashcard-answer-preview";
+        a.textContent =
+          card.answer.length > 60
+            ? card.answer.slice(0, 57) + "..."
+            : card.answer;
+
+        textWrapper.appendChild(q);
+        textWrapper.appendChild(a);
+
+        const actions = document.createElement("div");
+        actions.className = "flashcard-actions";
+
+        const editBtn = document.createElement("button");
+        editBtn.className = "btn-icon";
+        editBtn.textContent = "✏️";
+        editBtn.title = "Edit";
+        editBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          startEditing(index);
+        });
+
+        const deleteBtn = document.createElement("button");
+        deleteBtn.className = "btn-icon";
+        deleteBtn.textContent = "🗑";
+        deleteBtn.title = "Delete";
+        deleteBtn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          deleteFlashcard(index);
+        });
+
+        actions.appendChild(editBtn);
+        actions.appendChild(deleteBtn);
+
+        item.appendChild(textWrapper);
+        item.appendChild(actions);
+
+        flashcardListEl.appendChild(item);
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+    }
+
+    // ------- Navigation Handlers -------
+
+    toggleAnswerBtn.addEventListener("click", () => {
+      if (!flashcards.length) return;
+      showingAnswer = !showingAnswer;
+      renderActiveCard();
+    });
+
+    prevBtn.addEventListener("click", () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        showingAnswer = false;
+        renderActiveCard();
+        renderList();
+      }
+    });
+
+    nextBtn.addEventListener("click", () => {
+      if (currentIndex < flashcards.length - 1) {
+        currentIndex++;
+        showingAnswer = false;
+        renderActiveCard();
+        renderList();
+      }
+    });
+
+    // Keyboard shortcuts: left/right arrow, space/Enter
+    document.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "TEXTAREA") return; // don’t hijack while typing
+
+      if (e.key === "ArrowRight") {
+        nextBtn.click();
+      } else if (e.key === "ArrowLeft") {
+        prevBtn.click();
+      } else if (e.key === " " || e.key === "Enter") {
+        e.preventDefault();
+        toggleAnswerBtn.click();
+      }
+    });
+
+    // ------- Form / CRUD -------
+
+    function resetForm(clearEditing = true) {
+      questionInputEl.value = "";
+      answerInputEl.value = "";
+      if (clearEditing) {
+        editingIndex = null;
+        formTitleEl.textContent = "Add New Flashcard";
+        formHintEl.textContent =
+          'Type your question and answer then click "Save".';
+        saveCardBtn.textContent = "Save";
+      }
+    }
+
+    function startEditing(index) {
+      const card = flashcards[index];
+      editingIndex = index;
+      formTitleEl.textContent = "Edit Flashcard";
+      formHintEl.textContent = "Update the fields and click “Save changes”.";
+      saveCardBtn.textContent = "Save changes";
+      questionInputEl.value = card.question;
+      answerInputEl.value = card.answer;
+    }
+
+    function deleteFlashcard(index) {
+      const confirmDelete = confirm(
+        "Are you sure you want to delete this flashcard?"
+      );
+      if (!confirmDelete) return;
+
+      flashcards.splice(index, 1);
+      saveFlashcards();
+
+      if (!flashcards.length) {
+        currentIndex = -1;
+      } else if (currentIndex >= flashcards.length) {
+        currentIndex = flashcards.length - 1;
+      }
+
+      showingAnswer = false;
+      renderActiveCard();
+      renderList();
+      resetForm();
+    }
+
+    saveCardBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      const q = questionInputEl.value.trim();
+      const a = answerInputEl.value.trim();
+
+      if (!q || !a) {
+        alert("Please fill in both the question and the answer.");
+        return;
+      }
+
+      if (editingIndex !== null) {
+        // Update existing card
+        flashcards[editingIndex] = { question: q, answer: a };
+        currentIndex = editingIndex;
+      } else {
+        // Add new card
+        flashcards.push({ question: q, answer: a });
+        currentIndex = flashcards.length - 1;
+      }
+
+      saveFlashcards();
+      showingAnswer = false;
+      renderActiveCard();
+      renderList();
+      resetForm();
+    });
+
+    resetFormBtn.addEventListener("click", (e) => {
+      e.preventDefault();
+      resetForm();
+    });
+
+    // ------- Initial Render -------
+
+    if (!flashcards.length) {
+      currentIndex = -1;
+    } else {
+      currentIndex = 0;
+    }
+
+    renderActiveCard();
+    renderList();
+  </script>
+</body>
+</html>
